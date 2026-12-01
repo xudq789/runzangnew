@@ -663,6 +663,7 @@ input:focus, select:focus {
 .pan-yun {
     display: none;
     width: 100%;
+    container-type: inline-size;
     background: #fff;
     border-top: 1px solid #e6dac6;
 }
@@ -814,6 +815,29 @@ button.dy-cell.is-active:hover {
     grid-column: 1 / -1;
     padding: 12px;
     text-align: center;
+}
+
+/* 电脑端排盘框按自身宽度分行：一屏三分之一时 8 步大运挤不进 75px 的年份串，
+   改为四步一行、流年五行；盘够宽（约 2200px 以上视口）才回到一行。手机端另有规则，不在此列。 */
+@media (min-width: 769px) {
+    @container (max-width: 671px) {
+        .dy-strip {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            row-gap: 1px;
+        }
+        .ln-strip {
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            row-gap: 1px;
+        }
+        .dy-cell:nth-child(n+5),
+        .ln-cell:nth-child(n+6) {
+            border-top: 1px solid #e6dac6;
+        }
+        .dy-cell:nth-child(4n+1),
+        .ln-cell:nth-child(5n+1) {
+            border-left: 0;
+        }
+    }
 }
 
 /* 手机端：八字铺满，大运 8 个一行、流年 10 个一行，都压在屏宽内不出横滚 */

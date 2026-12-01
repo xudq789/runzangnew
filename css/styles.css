@@ -817,25 +817,54 @@ button.dy-cell.is-active:hover {
     text-align: center;
 }
 
-/* 电脑端排盘框按自身宽度分行：一屏三分之一时 8 步大运挤不进 75px 的年份串，
-   改为四步一行、流年五行；盘够宽（约 2200px 以上视口）才回到一行。手机端另有规则，不在此列。 */
+/* 电脑端盘框不足 680px 时（一屏三分之一约 400–640px），8 步大运按桌面字号塞不下
+   1986—1995 这类九字年份串。参照手机端格式收一档：年份上下排、隐去连接符与「岁」，
+   始终保持一行 8 步、一行 10 年，不分两行也不缩盘框。 */
 @media (min-width: 769px) {
-    @container (max-width: 671px) {
-        .dy-strip {
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            row-gap: 1px;
+    @container (max-width: 679px) {
+        .yun-lb {
+            width: 20px;
+            font-size: 13px;
         }
-        .ln-strip {
-            grid-template-columns: repeat(5, minmax(0, 1fr));
-            row-gap: 1px;
+        .yun-row {
+            gap: 6px;
         }
-        .dy-cell:nth-child(n+5),
-        .ln-cell:nth-child(n+6) {
-            border-top: 1px solid #e6dac6;
+        .dy-cell {
+            padding: 6px 1px;
+            gap: 1px;
         }
-        .dy-cell:nth-child(4n+1),
-        .ln-cell:nth-child(5n+1) {
-            border-left: 0;
+        .ln-cell {
+            padding: 5px 1px;
+            gap: 1px;
+        }
+        .dy-gz b {
+            font-size: 22px;
+        }
+        .ln-gz b {
+            font-size: 17px;
+        }
+        .dy-age {
+            font-size: 12px;
+            letter-spacing: -.2px;
+        }
+        .dy-yr {
+            font-size: 11px;
+            flex-direction: column;
+            line-height: 1.15;
+            letter-spacing: -.2px;
+        }
+        .dy-yr .dy-dash {
+            display: none;
+        }
+        .dy-age i,
+        .ln-age i {
+            display: none;
+        }
+        .ln-yr {
+            font-size: 12px;
+        }
+        .ln-age {
+            font-size: 10px;
         }
     }
 }

@@ -2227,6 +2227,18 @@ ul.kepu-list li a:hover {
 .form-container .form-group > label { margin-bottom: 4px; }
 .form-container .form-group input,
 .form-container .form-group select { padding: 6px 8px; }
+
+/* iOS Safari 在输入框字号小于 16px 时，聚焦会自动放大整页。姓名与出生城市是表里
+   仅有的两个纯文本框（其余是下拉，不触发放大），窄屏单独补到 16px 即可，
+   三列下拉仍维持 13px，不撑破紧凑布局。 */
+@media (max-width: 768px) {
+    #name,
+    #birth-city,
+    #partner-name,
+    #partner-birth-city {
+        font-size: 16px;
+    }
+}
 .form-container .birth-time-group { padding: 10px 12px; margin-bottom: 10px; border-radius: 8px; }
 .form-container .birth-time-group > label { margin-bottom: 8px; }
 .form-container .mode-switch { margin: 0 0 10px; padding: 7px 12px; border-radius: 9px; }

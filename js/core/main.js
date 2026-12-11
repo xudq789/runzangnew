@@ -769,10 +769,18 @@ function renderFreeOverview(text) {
         const head = seg.lines[0] || '';
         const body = seg.lines.slice(1).join(' ');
         const isHook = i === segs.length - 1;
-        return '<div class="ov-card' + (isHook ? ' ov-hook' : '') + '">' +
-            '<div class="ov-label">' + escapeHtml(seg.label) + '</div>' +
-            '<div class="ov-head">' + escapeHtml(head) + '</div>' +
-            (body ? '<div class="ov-body">' + escapeHtml(body) + '</div>' : '') +
+        // 「喜 X　忌 Y」用全角空格分档：拆成两枚标签，读起来比一整行断行干净
+        const parts = head.split('　').filter(Boolean);
+        const headHtml = parts.length > 1
+            ? '<div class="ov-h ov-h-chips">' + parts.map(function (s, k) {
+                return '<span class="ov-chip' + (k ? ' ov-chip-alt' : '') + '">' + escapeHtml(s) + '</span>';
+            }).join('') + '</div>'
+            : '<div class="ov-h">' + escapeHtml(head) + '</div>';
+        const wide = isHook || seg.label === '行业方向';
+        return '<div class="ov-card' + (wide ? ' ov-wide' : '') + (isHook ? ' ov-hook' : '') + '">' +
+            '<div class="ov-k"><span class="ov-n">' + (i < 9 ? '0' : '') + (i + 1) + '</span>' + escapeHtml(seg.label) + '</div>' +
+            headHtml +
+            (body ? '<p class="ov-p">' + escapeHtml(body) + '</p>' : '') +
             '</div>';
     });
     return '<div class="ov-grid">' + cards.join('') + '</div>';

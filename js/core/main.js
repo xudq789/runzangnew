@@ -532,7 +532,7 @@ const PaymentManager = {
 };
 
 // ============ 【导入所有依赖】 ============
-import { SERVICES, STATE, API_CONFIG } from './config.js?v=24';
+import { SERVICES, STATE, API_CONFIG } from './config.js?v=25';
 import { checkAPIStatus, parseBaziData, analyzeBazi, startAnalysisTask, pollAnalysisResult } from './api.js?v=21';
 import {
     UI, initFormOptions, updateServiceDisplay,
@@ -747,8 +747,43 @@ function escapeHtml(str) {
     return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+// 免费区只给六块结论的服务：后端按「【章名】/短结论/说明」三行一段拼好，这里渲染成卡片
+const OVERVIEW_SERVICES = ['流年运程', '人生详批'];
+
+function renderFreeOverview(text) {
+    const segs = [];
+    let cur = null;
+    text.split('\n').forEach(function (line) {
+        const t = line.trim();
+        const m = t.match(/^【(.+?)】/);
+        if (m) {
+            cur = { label: m[1], lines: [] };
+            segs.push(cur);
+        } else if (cur && t) {
+            cur.lines.push(t);
+        }
+    });
+    if (!segs.length) return '<div class="analysis-content">' + escapeHtml(text).replace(/\n/g, '<br>') + '</div>';
+
+    const cards = segs.map(function (seg, i) {
+        const head = seg.lines[0] || '';
+        const body = seg.lines.slice(1).join(' ');
+        const isHook = i === segs.length - 1;
+        return '<div class="ov-card' + (isHook ? ' ov-hook' : '') + '">' +
+            '<div class="ov-label">' + escapeHtml(seg.label) + '</div>' +
+            '<div class="ov-head">' + escapeHtml(head) + '</div>' +
+            (body ? '<div class="ov-body">' + escapeHtml(body) + '</div>' : '') +
+            '</div>';
+    });
+    return '<div class="ov-grid">' + cards.join('') + '</div>';
+}
+
 function renderDeepSeekSection(text, part) {
     if (!text) return '';
+
+    if (part === 'free' && OVERVIEW_SERVICES.indexOf(STATE.currentService) >= 0) {
+        return renderFreeOverview(text);
+    }
 
     const CONCLUSION_HEADERS = ['综合结论'];
     const segments = [];

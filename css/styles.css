@@ -1645,6 +1645,72 @@ button.dy-cell.is-active:hover {
     }
 }
 
+/* ============ 免费概览卡（流年运程 / 人生详批：六块结论） ============ */
+.ov-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.ov-card {
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    border-left: 3px solid var(--primary-color);
+    border-radius: 10px;
+    padding: 14px 16px;
+}
+
+.ov-label {
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: #9a8f86;
+    margin-bottom: 6px;
+}
+
+.ov-head {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--primary-color);
+}
+
+.ov-body {
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 1.75;
+    color: #4a4a4a;
+}
+
+/* 最后一块是付费钩子：整行铺开、用次级金色，与前面的结论卡区分开 */
+.ov-hook {
+    grid-column: 1 / -1;
+    border-left-color: var(--secondary-color);
+    background: linear-gradient(135deg, #fdf6e3, #f9f0dc);
+}
+
+.ov-hook .ov-head {
+    color: #8a6d1f;
+}
+
+@media (max-width: 640px) {
+    .ov-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .ov-card {
+        padding: 12px 14px;
+    }
+
+    .ov-head {
+        font-size: 17px;
+    }
+
+    .ov-body {
+        font-size: 15px;
+    }
+}
+
 /* 减弱动画偏好 */
 @media (prefers-reduced-motion: reduce) {
     *,

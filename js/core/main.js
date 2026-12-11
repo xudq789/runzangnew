@@ -766,14 +766,15 @@ function renderFreeOverview(text) {
     if (!segs.length) return '<div class="analysis-content">' + escapeHtml(text).replace(/\n/g, '<br>') + '</div>';
 
     const cards = segs.map(function (seg, i) {
-        const head = seg.lines[0] || '';
-        const body = seg.lines.slice(1).join(' ');
+        // 只有一行时当作整句正文（如流年概况），两行以上才拆「短结论 + 说明」
+        const head = seg.lines.length > 1 ? seg.lines[0] : '';
+        const body = seg.lines.length > 1 ? seg.lines.slice(1).join(' ') : (seg.lines[0] || '');
         const isHook = i === segs.length - 1;
         // 首块（命局格局）、行业方向、末尾钩子整行铺开；喜用/忌神、大运/流年两两成对
         const wide = isHook || i === 0 || seg.label === '行业方向';
         return '<div class="ov-card' + (wide ? ' ov-wide' : '') + (isHook ? ' ov-hook' : '') + '">' +
             '<div class="ov-k"><span class="ov-n">' + (i < 9 ? '0' : '') + (i + 1) + '</span>' + escapeHtml(seg.label) + '</div>' +
-            '<div class="ov-h">' + escapeHtml(head) + '</div>' +
+            (head ? '<div class="ov-h">' + escapeHtml(head) + '</div>' : '') +
             (body ? '<p class="ov-p">' + escapeHtml(body) + '</p>' : '') +
             '</div>';
     });

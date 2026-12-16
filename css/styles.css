@@ -2314,6 +2314,14 @@ ul.kepu-list li a:hover {
     background: #fffaf0;
 }
 
+@media (min-width: 769px) {
+    /* 桌面站正文压在 33vw（400px 兜底）里，提示条跟栏目同宽 */
+    .paid-orders-bar {
+        max-width: 33vw;
+        max-width: max(400px, 33vw);
+    }
+}
+
 @media (max-width: 768px) {
     .paid-orders-bar {
         margin: 8px 10px 0;

@@ -4,7 +4,7 @@
     <script>if(location.protocol==='http:'&&location.hostname!=='localhost'){location.href='https://'+location.host+location.pathname+location.search;}</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="润藏八字在线命理服务平台：填写出生日期、出生时间与出生城市即可起局，支持公历、农历与四柱反推三种录入方式，北京时区按钟表时间取时、其他城市按出生地经度做真太阳时校正。免费体验八字排盘、大运排盘、过往大运吉凶与八字喜用分析，付费解锁流年运程、人生详批与八字合婚三项服务，报告按传统子平命理体系逐章展开，明码标价，支付后即时解锁全文，分析结果仅供参考。">
+    <meta name="description" content="润藏八字在线命理服务平台：填写出生日期、出生时间与出生城市即可起局，支持公历、农历与四柱反推三种录入方式，北京时区按钟表时间取时、其他城市按出生地经度做真太阳时校正。免费提供八字排盘、大运排盘与命局速览（格局、喜用、当前大运、流年概况、行业方向与未来运程概数），付费解锁流年运程、人生详批与八字合婚三项完整报告，按传统子平命理体系逐章展开，明码标价，支付后即时解锁全文，分析结果仅供参考。">
     <meta name="keywords" content="八字排盘,八字算命,在线算命,免费八字测算,命理分析,流年运程,人生详批,八字合婚,润藏八字">
     <meta name="robots" content="index,follow">
     <link rel="canonical" href="https://new.runzang.top/">
@@ -46,7 +46,7 @@
     <!-- 预连接图片CDN -->
     <link rel="preconnect" href="https://runzang-1388534671.cos.ap-guangzhou.myqcloud.com" crossorigin>
     
-    <link rel="stylesheet" href="css/styles.css?v=57">
+    <link rel="stylesheet" href="css/styles.css?v=62">
     <script>
         (function(){
             var bp = document.createElement('script');
@@ -86,6 +86,8 @@
             <li><a href="#" data-service="八字合婚">八字合婚</a></li>
         </ul>
     </header>
+
+    <div id="paid-orders-bar" class="paid-orders-bar" hidden></div>
 
 
     <div class="seamless-container">
@@ -449,7 +451,7 @@
                         <div class="unlock-header">
                             <div class="lock-icon">🔒</div>
                             <h4>完整内容已锁定</h4>
-                            <p>解锁完整分析报告，查看全部命理分析内容</p>
+                            <p>解锁后可查看完整推演：逐年吉凶应期、每步大运与应对建议</p>
                         </div>
                         
                         <div class="unlock-items">
@@ -545,6 +547,28 @@
 
 
     <!-- 支付弹窗 -->
+    <div id="recover-modal" class="modal">
+        <div class="modal-content" style="max-width: 460px;">
+            <span id="recover-close" class="close">&times;</span>
+            <h3 style="color: var(--primary-color); text-align: center; margin-bottom: 12px; font-size: 18px;">找回已购报告</h3>
+            <p style="font-size: 13.5px; color: #7d6e63; line-height: 1.8; margin-bottom: 14px;">
+                关掉支付页或换了页面都没关系：填入支付宝 / 微信账单里的「商户订单号」和「交易号」后 4 位，即可重新取回完整报告。
+            </p>
+            <div style="margin-bottom: 12px;">
+                <label for="recover-otn" style="display: block; font-size: 13.5px; color: #5c3d2e; margin-bottom: 4px;">商户订单号</label>
+                <input type="text" id="recover-otn" placeholder="如 RZ1793026572570D4E" autocomplete="off" style="width: 100%; font-size: 16px;">
+            </div>
+            <div style="margin-bottom: 10px;">
+                <label for="recover-tail" style="display: block; font-size: 13.5px; color: #5c3d2e; margin-bottom: 4px;">交易号后 4 位</label>
+                <input type="text" id="recover-tail" inputmode="numeric" maxlength="4" placeholder="账单里交易号的最后 4 位数字" autocomplete="off" style="width: 100%; font-size: 16px;">
+            </div>
+            <div id="recover-err" style="color: #c62828; font-size: 13px; min-height: 18px; margin-bottom: 8px;"></div>
+            <div style="text-align: center;">
+                <button id="recover-submit" class="unlock-btn" type="button"><span class="unlock-btn-text">取回报告</span></button>
+            </div>
+        </div>
+    </div>
+
     <div id="payment-modal" class="modal">
         <div class="modal-content">
             <span id="close-payment" class="close">&times;</span>
@@ -628,7 +652,7 @@
         <p>八字排盘，也叫四柱排盘，是将一个人的出生年、月、日、时换算为天干地支四柱，每柱一干一支，共八个字，故称"八字"。八字排盘是传统命理分析的基础，用于查看日主、格局、十神、大运流年等信息。本站支持在线免费八字排盘，并按梁湘润命理体系给出可读的分析。</p>
 
         <h3>在线算命能看什么</h3>
-        <p>在线算命主要看以下几个方面：其一，用神喜忌，即命局需要什么五行、什么十神，是喜还是忌；其二，格局层次，即月令成格类型、日主强弱要求与精密成格条件；其三，大运流年，即人生各阶段的吉凶趋势。流年运程与人生详批均可先免费体验排盘、八字喜用分析及过往大运吉凶分析，解锁后可查看完整的命理报告。</p>
+        <p>在线算命主要看以下几个方面：其一，用神喜忌，即命局需要什么五行、什么十神，是喜还是忌；其二，格局层次，即月令成格类型、日主强弱要求与精密成格条件；其三，大运流年，即人生各阶段的吉凶趋势。流年运程与人生详批可先免费查看命局速览——格局、喜用、当前大运、流年概况、行业方向与未来运程概数；解锁后可查看逐年吉凶、每步大运与完整推演。</p>
 
         <h3>常见问题</h3>
         <div class="faq-item">
@@ -641,7 +665,7 @@
         </div>
         <div class="faq-item">
             <h4>报告需要付费吗？</h4>
-            <p>支持先免费体验，免费内容包含八字排盘、大运排盘、八字喜用分析、性格特点、行业推荐，以及过往大运吉凶分析与过往关键流年验证；解锁完整报告需支付相应费用。不同服务项目价格不同，页面上均有明示。</p>
+            <p>支持先免费体验，免费内容包含八字排盘、大运排盘与命局速览（命局格局、喜用简括、当前大运、流年概况、行业方向、运程提前看六条结论）；解锁完整报告需支付相应费用。不同服务项目价格不同，页面上均有明示。</p>
         </div>
         <div class="faq-item">
             <h4>命理分析结果可信吗？</h4>
@@ -652,12 +676,13 @@
 
     <!-- 主入口文件 -->
     <script src="js/vendor/qrcode.js?v=1"></script>
-    <script src="js/core/main.js?v=53" type="module"></script>
+    <script src="js/core/main.js?v=58" type="module"></script>
     <script src="js/core/home.js?v=29" type="module"></script>
 
 <footer style="margin-top:40px;padding:22px 16px 30px;text-align:center;font-size:13px;color:#7d6e63;border-top:1px solid #e5ded2">
   <p style="margin:0 0 6px">润藏八字 · 分析结果仅供娱乐与参考，不构成现实决策依据</p>
   <p style="margin:0 0 6px">客服微信：<strong style="color:#5c3d2e;letter-spacing:.5px">runzang888</strong>（添加请注明来自润藏八字）</p>
+  <p style="margin:0 0 6px"><a href="#" id="open-recover" style="color:#7d6e63;text-decoration:underline">找回已购报告</a></p>
   <p style="margin:0"><a href="https://beian.miit.gov.cn/" target="_blank" rel="nofollow noopener" style="color:#7d6e63;text-decoration:none">粤ICP备2025512860号-1</a></p>
 </footer>
 </body>

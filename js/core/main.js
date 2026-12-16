@@ -134,6 +134,69 @@ const PaymentManager = {
         }
     },
 
+    // 第一层兜底：本浏览器已解锁过的订单单独记一条索引（按订单号去重、留最近 20 条），
+    // 与 last_*（本次测算结果）分开存——重新测算只覆盖 last_*，不冲掉这份已购清单。
+    getPaidOrders() {
+        try {
+            const list = JSON.parse(localStorage.getItem('rz_paid_orders') || '[]');
+            return Array.isArray(list) ? list : [];
+        } catch (e) {
+            return [];
+        }
+    },
+
+    rememberPaidOrder(info) {
+        if (!info || !info.orderId) return;
+        try {
+            const list = this.getPaidOrders().filter(o => String(o.orderId) !== String(info.orderId));
+            list.unshift({
+                orderId: info.orderId,
+                outTradeNo: info.outTradeNo || '',
+                token: info.token || '',
+                service: info.service || '',
+                at: info.at || Date.now()
+            });
+            localStorage.setItem('rz_paid_orders', JSON.stringify(list.slice(0, 20)));
+            renderPaidOrdersBar();
+        } catch (e) {
+            console.warn('已购订单落盘失败:', e);
+        }
+    },
+
+    // 第一层：点顶部「已购报告」直接按订单存下的凭证重新取正文；
+    // 强制用服务端报告包重建页面（本地 last_* 可能是另一份，不认）。
+    async viewPaidOrder(orderId) {
+        const rec = this.getPaidOrders().find(o => String(o.orderId) === String(orderId));
+        if (!rec) return false;
+        try {
+            const resp = await fetch(API_CONFIG.BACKEND_URL + '/api/payment/unlock/' + orderId, {
+                headers: { 'X-Unlock-Token': rec.token || '' }
+            });
+            const r = await resp.json();
+            if (!r.success || !r.data) {
+                alert(r.message || '报告取回失败，可到页脚「找回已购报告」再试');
+                return false;
+            }
+            this._unlockBundle = r.data.bundle || null;
+            STATE.paidDetail = r.data.paidDetail || '';
+            STATE.isPaymentUnlocked = true;
+            STATE.isDownloadLocked = false;
+            STATE.currentOrderId = r.data.orderId || orderId;
+            localStorage.setItem('last_paid_detail', STATE.paidDetail);
+            const restored = await this.restoreAnalysis(true);
+            if (restored) {
+                this.updateUIAfterPayment();
+                const sec = document.getElementById('analysis-result-section');
+                if (sec) sec.scrollIntoView({ behavior: 'smooth' });
+            }
+            return restored;
+        } catch (e) {
+            console.error('查看已购报告失败:', e);
+            alert('网络异常，报告没取回，请稍后再试');
+            return false;
+        }
+    },
+
     // 解锁凭证只认本单的：status 接口凭它才下发报告地址，unlock 接口凭它才回付费正文
     tokenFor(orderId) {
         const d = this.getPaymentData();
@@ -254,6 +317,12 @@ const PaymentManager = {
                 STATE.paidDetail = unlockResult.data.paidDetail || '';
                 this._unlockBundle = unlockResult.data.bundle || null;
                 localStorage.setItem('last_paid_detail', STATE.paidDetail);
+                this.rememberPaidOrder({
+                    orderId: unlockResult.data.orderId || orderId,
+                    outTradeNo: (this.getPaymentData() || {}).outTradeNo || '',
+                    token: this.tokenFor(orderId),
+                    service: unlockResult.data.serviceType || STATE.currentService
+                });
                 console.log('🔓 付费内容已获取，长度:', STATE.paidDetail.length,
                     '报告包:', this._unlockBundle ? '有' : '无');
             } else {
@@ -324,7 +393,7 @@ const PaymentManager = {
         }
     },
     
-    async restoreAnalysis() {
+    async restoreAnalysis(forceBundle) {
         console.log('📥 开始恢复分析结果...');
         try {
             let savedResult = localStorage.getItem('last_analysis_result');
@@ -345,7 +414,7 @@ const PaymentManager = {
                 paidDetailLength: savedPaidDetail ? savedPaidDetail.length : 0
             });
             
-            if (!savedResult || !savedService) {
+            if (forceBundle || !savedResult || !savedService) {
                 // 支付宝内置浏览器、换设备、清缓存这几类回跳环境本地什么都没有，
                 // 只能用解锁接口带回的报告包把整页重建出来，否则客户付完款看不到报告。
                 const b = this._unlockBundle;
@@ -603,6 +672,101 @@ function confirmPayment() {
 
 // ============ 【主要应用函数】 ============
 
+// ============ 已购报告入口（第一层）与订单号找回（第二层）============
+function renderPaidOrdersBar() {
+    const bar = document.getElementById('paid-orders-bar');
+    if (!bar) return;
+    const list = PaymentManager.getPaidOrders();
+    if (!list.length) { bar.hidden = true; bar.innerHTML = ''; return; }
+    bar.hidden = false;
+    const fmt = function (ts) {
+        const d = new Date(ts || Date.now());
+        return (d.getMonth() + 1) + '-' + d.getDate();
+    };
+    bar.innerHTML = '<span class="pob-tip">已购报告</span>' +
+        list.slice(0, 3).map(function (o) {
+            return '<button type="button" class="pob-item" data-order="' + escapeHtml(String(o.orderId)) + '">' +
+                escapeHtml(o.service || '命理报告') + ' · ' + fmt(o.at) + ' <b>查看</b></button>';
+        }).join('');
+    bar.querySelectorAll('.pob-item').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            PaymentManager.viewPaidOrder(this.getAttribute('data-order'));
+        });
+    });
+}
+
+function openRecoverModal() {
+    const m = document.getElementById('recover-modal');
+    if (!m) return;
+    const err = document.getElementById('recover-err');
+    if (err) err.textContent = '';
+    m.style.display = 'block';
+}
+
+function closeRecoverModal() {
+    const m = document.getElementById('recover-modal');
+    if (m) m.style.display = 'none';
+}
+
+async function submitRecover() {
+    const otn = (document.getElementById('recover-otn').value || '').trim();
+    const tail = (document.getElementById('recover-tail').value || '').trim();
+    const err = document.getElementById('recover-err');
+    const btn = document.getElementById('recover-submit');
+    if (err) err.textContent = '';
+    if (!otn || tail.length < 4) {
+        if (err) err.textContent = '请填写完整订单号与交易号后 4 位';
+        return;
+    }
+    btn.disabled = true;
+    try {
+        const resp = await fetch(API_CONFIG.BACKEND_URL + '/api/payment/recover', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ out_trade_no: otn, trade_tail: tail })
+        });
+        const r = await resp.json();
+        if (!r.success || !r.data) {
+            if (err) err.textContent = r.message || '订单号与交易号对不上，请核对后重试';
+            return;
+        }
+        const d = r.data;
+        PaymentManager.rememberPaidOrder({
+            orderId: d.orderId, outTradeNo: d.outTradeNo || otn,
+            token: d.unlockToken || '', service: d.serviceType
+        });
+        PaymentManager._unlockBundle = d.bundle || null;
+        STATE.paidDetail = d.paidDetail || '';
+        STATE.isPaymentUnlocked = true;
+        STATE.isDownloadLocked = false;
+        STATE.currentOrderId = d.orderId;
+        localStorage.setItem('last_paid_detail', STATE.paidDetail);
+        const restored = await PaymentManager.restoreAnalysis(true);
+        if (restored) {
+            PaymentManager.updateUIAfterPayment();
+            closeRecoverModal();
+            const sec = document.getElementById('analysis-result-section');
+            if (sec) sec.scrollIntoView({ behavior: 'smooth' });
+        } else if (err) {
+            err.textContent = '报告正文暂时取不到，请联系客服微信 runzang888';
+        }
+    } catch (e) {
+        if (err) err.textContent = '网络异常，请稍后再试';
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+function bindRecoverEvents() {
+    const open = document.getElementById('open-recover');
+    if (open) open.addEventListener('click', function (e) { e.preventDefault(); openRecoverModal(); });
+    const close = document.getElementById('recover-close');
+    if (close) close.addEventListener('click', closeRecoverModal);
+    const submit = document.getElementById('recover-submit');
+    if (submit) submit.addEventListener('click', submitRecover);
+    const modal = document.getElementById('recover-modal');
+    if (modal) modal.addEventListener('click', function (e) { if (e.target === modal) closeRecoverModal(); });
+}
+
 async function initApp() {
     console.log('🚀 应用初始化开始...');
     try {
@@ -613,6 +777,8 @@ async function initApp() {
         prefillFromToolSite();
         updateServiceDisplay(STATE.currentService);
         updateUnlockInfo();
+        renderPaidOrdersBar();
+        bindRecoverEvents();
         if (!STATE.isPaymentUnlocked) {
             lockDownloadButton();
         }

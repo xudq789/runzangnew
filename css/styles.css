@@ -2269,3 +2269,53 @@ ul.kepu-list li a:hover {
     .form-container #user-lunar-fields .form-grid,
     .form-container #partner-lunar-fields .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* ============ 已购报告入口条（第一层兜底） ============ */
+.paid-orders-bar {
+    max-width: 720px;
+    margin: 10px auto 0;
+    padding: 8px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    background: #fdf6e3;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    border-radius: 10px;
+    font-size: 13.5px;
+}
+
+.paid-orders-bar[hidden] {
+    display: none;
+}
+
+.pob-tip {
+    color: #8a6d1f;
+    font-weight: 600;
+}
+
+.pob-item {
+    background: #fff;
+    border: 1px solid rgba(212, 175, 55, 0.6);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 13px;
+    color: #5c3d2e;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.pob-item b {
+    color: var(--primary-color);
+    margin-left: 4px;
+}
+
+.pob-item:hover {
+    background: #fffaf0;
+}
+
+@media (max-width: 768px) {
+    .paid-orders-bar {
+        margin: 8px 10px 0;
+    }
+}

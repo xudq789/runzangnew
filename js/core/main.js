@@ -601,7 +601,7 @@ const PaymentManager = {
 };
 
 // ============ 【导入所有依赖】 ============
-import { SERVICES, STATE, API_CONFIG } from './config.js?v=25';
+import { SERVICES, STATE, API_CONFIG } from './config.js?v=26';
 import { checkAPIStatus, parseBaziData, analyzeBazi, startAnalysisTask, pollAnalysisResult } from './api.js?v=21';
 import {
     UI, initFormOptions, updateServiceDisplay,

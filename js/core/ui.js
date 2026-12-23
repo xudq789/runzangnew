@@ -1,7 +1,8 @@
 // UI控制模块
 import { DOM, formatDate, hideElement, showElement } from './utils.js?v=20';
-import { SERVICES, STATE, API_CONFIG } from './config.js?v=26';
-import { reverseBaziFromPillars } from './api.js?v=22';
+import { SERVICES, STATE, API_CONFIG } from './config.js?v=27';
+import { reverseBaziFromPillars } from './api.js?v=23';
+import { renderLiuyaoChart } from './liuyao.js?v=1';
 
 // UI元素集合
 export const UI = {
@@ -580,6 +581,24 @@ export function updateServiceDisplay(serviceName) {
         hideElement(partnerInfoSection);
         if (partnerBaziPan) hideElement(partnerBaziPan);
     }
+
+    // 六爻问事用自己的一套录入（占问之事 + 摇卦/手工记卦 + 起卦时间），不显示八字表单
+    const isLiuyao = serviceName === '六爻问事';
+    const lyForm = DOM.id('liuyao-form');
+    const analyzeBtn = UI.analyzeBtn();
+    if (lyForm) lyForm.style.display = isLiuyao ? '' : 'none';
+    if (analyzeBtn) analyzeBtn.style.display = isLiuyao ? 'none' : '';
+    if (isLiuyao) {
+        ['user-mode-switch', 'user-basic-grid', 'user-birth-time-group', 'user-lunar-fields', 'user-bazi-fields']
+            .forEach(id => { const el = DOM.id(id); if (el) el.style.display = 'none'; });
+    } else {
+        const sw = DOM.id('user-mode-switch');
+        const basic = DOM.id('user-basic-grid');
+        if (sw) sw.style.display = '';
+        if (basic) basic.style.display = '';
+        const activeMode = getFormMode('user');
+        applyFormMode('user', activeMode);
+    }
     
     const serviceConfig = SERVICES[serviceName];
     if (serviceConfig) {
@@ -622,6 +641,37 @@ export function displayPredictorInfo() {
     predictorInfoGrid.innerHTML = '';
 
     const ud = STATE.userData || {};
+    const infoTitle = document.querySelector('#predictor-info h4');
+    if (infoTitle) infoTitle.textContent = STATE.currentService === '六爻问事' ? '起卦信息' : '预测者信息';
+
+    if (STATE.currentService === '六爻问事') {
+        const lyItems = [];
+        if (ud.question) lyItems.push({ label: '占问之事', value: ud.question });
+        if (ud.localTime) lyItems.push({ label: '起卦时间', value: ud.localTime + '（北京时间）' });
+        if (ud.yueJian) lyItems.push({ label: '月建', value: ud.yueJian + '月' });
+        if (ud.riChen) lyItems.push({ label: '日辰', value: ud.riChen + '日' });
+        if (Array.isArray(ud.xunKong) && ud.xunKong.length) lyItems.push({ label: '旬空', value: ud.xunKong.join('') });
+        const gongName = g => g.gong + (g.palaceIndex ? '·' + g.gongShi : '');
+        if (ud.benGua && ud.benGua.name) lyItems.push({ label: '本卦', value: ud.benGua.name + '（' + gongName(ud.benGua) + '）' });
+        lyItems.push({ label: '变卦', value: (ud.bianGua && ud.bianGua.name) ? (ud.bianGua.name + '（' + gongName(ud.bianGua) + '）') : '六爻安静（无变卦）' });
+        lyItems.push({ label: '测算服务', value: STATE.currentService });
+        lyItems.push({ label: '测算时间', value: formatDate() });
+        lyItems.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'predictor-info-item';
+            const labelSpan = document.createElement('span');
+            labelSpan.className = 'predictor-info-label';
+            labelSpan.textContent = item.label;
+            const valueSpan = document.createElement('span');
+            valueSpan.className = 'predictor-info-value';
+            valueSpan.textContent = item.value;
+            div.appendChild(labelSpan);
+            div.appendChild(valueSpan);
+            predictorInfoGrid.appendChild(div);
+        });
+        return;
+    }
+
     const solarText = (u) => (u && u.birthYear ? `${u.birthYear}年${u.birthMonth}月${u.birthDay}日 ${u.birthHour}时${u.birthMinute ? u.birthMinute + '分' : ''}` : '');
     const lunarText = (u) => {
         if (!u) return '';
@@ -756,6 +806,18 @@ function _renderBaziColumns(grid, bazi) {
 }
 
 export function displayBaziPan() {
+    const baziPanCard = document.getElementById('bazi-pan');
+    const lyCard = document.getElementById('liuyao-pan-card');
+    if (STATE.currentService === '六爻问事') {
+        if (baziPanCard) hideElement(baziPanCard);
+        if (lyCard) showElement(lyCard);
+        renderLiuyaoChart(document.getElementById('liuyao-chart'), STATE.userData);
+        const partnerGridLy = document.getElementById('partner-bazi-grid');
+        if (partnerGridLy) partnerGridLy.innerHTML = '';
+        return;
+    }
+    if (baziPanCard) showElement(baziPanCard);
+    if (lyCard) hideElement(lyCard);
     _renderBaziColumns(document.getElementById('bazi-grid'), STATE.baziData);
     const partnerGrid = document.getElementById('partner-bazi-grid');
     if (partnerGrid) {

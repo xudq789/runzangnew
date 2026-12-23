@@ -85,8 +85,8 @@ export const SERVICES = {
         ]
     },
     '六爻问事': {
-        heroImage: 'https://runzang-1388534671.cos.ap-guangzhou.myqcloud.com/images/3-1.webp',
-        detailImage: 'https://runzang-1388534671.cos.ap-guangzhou.myqcloud.com/images/3-2.webp',
+        heroImage: 'https://new.runzang.top/images/5-1.webp',
+        detailImage: 'https://new.runzang.top/images/5-2.webp',
         price: 10,
         originalPrice: 28,
         lockedItems: [

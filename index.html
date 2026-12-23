@@ -46,7 +46,7 @@
     <!-- 预连接图片CDN -->
     <link rel="preconnect" href="https://runzang-1388534671.cos.ap-guangzhou.myqcloud.com" crossorigin>
     
-    <link rel="stylesheet" href="css/styles.css?v=63">
+    <link rel="stylesheet" href="css/styles.css?v=64">
     <script>
         (function(){
             var bp = document.createElement('script');
@@ -84,6 +84,7 @@
             <li><a href="#" data-service="流年运程">流年运程</a></li>
             <li><a href="#" class="active" data-service="人生详批">人生详批</a></li>
             <li><a href="#" data-service="八字合婚">八字合婚</a></li>
+            <li><a href="#" data-service="六爻问事">六爻问事</a></li>
         </ul>
     </header>
 
@@ -111,7 +112,7 @@
                     <button type="button" class="mode-btn" data-mode="reverse">四柱反推</button>
                 </div>
                 
-                <div class="form-grid">
+                <div class="form-grid" id="user-basic-grid">
                     <div class="form-group">
                         <label for="name" class="required">姓名</label>
                         <input type="text" id="name" placeholder="请输入您的姓名">
@@ -396,6 +397,51 @@
                     </div>
                 </div>
                 
+                <div id="liuyao-form" style="display: none;">
+                    <div class="form-group">
+                        <label for="ly-question" class="required">占问之事</label>
+                        <input type="text" id="ly-question" maxlength="40" placeholder="例如：这笔合作能不能成">
+                        <div class="error" id="ly-question-error">请填写占问之事</div>
+                    </div>
+
+                    <div class="mode-switch" id="ly-mode-switch">
+                        <span class="mode-switch-label">起卦方式</span>
+                        <button type="button" class="mode-btn active" data-lymode="toss">铜钱摇卦</button>
+                        <button type="button" class="mode-btn" data-lymode="manual">手工记卦</button>
+                    </div>
+
+                    <div id="ly-pane-toss">
+                        <div class="form-group" style="text-align: center;">
+                            <button type="button" class="mode-btn" id="ly-btn-toss">摇第一次（三枚铜钱）· 得初爻</button>
+                            <button type="button" class="mode-btn" id="ly-btn-reset">重新摇</button>
+                        </div>
+                        <div class="toss-stage">
+                            <div class="tray" id="ly-tray"><p class="tray-hint">点「摇卦」，三枚铜钱落定成一爻</p></div>
+                            <div class="pan" id="ly-pan-preview"></div>
+                        </div>
+                        <div class="ly-out" id="ly-toss-out"></div>
+                    </div>
+
+                    <div id="ly-pane-manual" style="display: none;">
+                        <div class="form-group">
+                            <label>六次摇掷结果（上爻在上，初爻在最下）</label>
+                            <div class="manual" id="ly-manual-rows"></div>
+                            <div class="direct-hint">单＝少阳（静）、拆＝少阴（静）、重＝老阳（动）、交＝老阴（动）；口径依《增删卜易》：一背为单、二背为拆、三背为重、三字为交。</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ly-cast-time" class="required">起卦时间</label>
+                        <input type="datetime-local" id="ly-cast-time" step="60">
+                        <div class="direct-hint">按北京时间填写，月建随该时刻的节气交接切换（1900—2100 年，精确到秒）。</div>
+                    </div>
+
+                    <div class="error" id="ly-error"></div>
+                    <button type="button" id="ly-cast-btn" class="dynamic-pulse-btn">
+                        <span>装卦排盘</span>
+                    </button>
+                </div>
+
                 <button id="analyze-btn" class="dynamic-pulse-btn">
                     <span id="btn-text">立即测算</span>
                 </button>
@@ -438,7 +484,19 @@
                         <h4>伴侣八字排盘</h4>
                         <div class="bazi-grid" id="partner-bazi-grid"></div>
                     </div>
+
+                    <!-- 六爻卦象（仅六爻问事时显示） -->
+                    <div class="bazi-pan-card" id="liuyao-pan-card" style="display: none;">
+                        <h4>六爻卦象</h4>
+                        <div id="liuyao-chart"></div>
+                    </div>
                     <!-- 大运·流年合并卡由JS插入到各自八字卡之后 -->
+                </div>
+
+                <div id="liuyao-detail-wrap" style="display: none; text-align: center;">
+                    <button type="button" id="ly-detail-btn" class="dynamic-pulse-btn" style="max-width: 300px;">
+                        <span>卦象吉凶详解</span>
+                    </button>
                 </div>
                 
                 <div class="free-content" id="free-content">
@@ -676,7 +734,7 @@
 
     <!-- 主入口文件 -->
     <script src="js/vendor/qrcode.js?v=1"></script>
-    <script src="js/core/main.js?v=59" type="module"></script>
+    <script src="js/core/main.js?v=60" type="module"></script>
     <script src="js/core/home.js?v=29" type="module"></script>
 
 <footer style="margin-top:40px;padding:22px 16px 30px;text-align:center;font-size:13px;color:#7d6e63;border-top:1px solid #e5ded2">

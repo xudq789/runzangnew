@@ -2327,3 +2327,96 @@ ul.kepu-list li a:hover {
         margin: 8px 10px 0;
     }
 }
+
+/* ============ 六爻问事：摇卦 / 手工记卦 / 卦盘（与工具站 /liuyao/ 同一套版式） ============ */
+#liuyao-form .manual-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; }
+#liuyao-form .manual-row span { width: 46px; flex: 0 0 auto; color: #7d6e63; }
+#liuyao-form .manual-row select { flex: 1 1 auto; min-width: 0; }
+.ly-hint { font-size: 13px; color: #8a7a68; margin: 4px 0; line-height: 1.7; }
+.ly-out { margin-top: 4px; }
+.toss-line { font-size: 14px; margin: 4px 0; color: #5a4a38; }
+.toss-line b { color: var(--dark-color); }
+.coins { letter-spacing: 1px; }
+.coin-zi { color: var(--primary-color); }
+.coin-bei { color: #7d6e63; }
+.yao-dong { color: #c0392b; font-weight: 600; }
+.shi-ying { color: var(--primary-color); }
+
+/* 卦盘：古法并排式（六神 | 本卦六亲纳甲 爻画 世应动 | 变卦六亲纳甲 爻画） */
+.ly-title { font-size: 18px; font-weight: 700; color: var(--primary-color); text-align: center; padding: 10px 12px 2px; }
+.ly-meta { font-size: 13px; color: #7d6e63; text-align: center; padding: 0 12px 8px; line-height: 1.7; word-break: break-word; }
+.ly-tab { margin: 4px auto 0; border-collapse: separate; border-spacing: 0; font-size: 16px; }
+.ly-tab th { background: none; border: 0; padding: 0 6px 12px; font-weight: 600; color: var(--primary-color); text-align: center; }
+.ly-tab th.ly-h-shen { color: #7d6e63; font-weight: 400; text-align: left; }
+.ly-tab th.ly-h-bian { padding-left: 22px; }
+.ly-tab td { border: 0; background: none; padding: 8px 6px; text-align: center; white-space: nowrap; }
+.ly-tab td.ly-shen { color: #7d6e63; font-size: 14px; text-align: left; }
+.ly-tab td.ly-qin { text-align: right; letter-spacing: .5px; }
+.ly-tab td.ly-h-bian, .ly-tab td.ly-bian { padding-left: 22px; }
+.ly-tab td.ly-mark { width: 46px; color: var(--primary-color); }
+.ly-tab td.ly-mark .yao-dong { margin-left: 6px; }
+.yao { display: inline-block; position: relative; width: 58px; height: 15px; vertical-align: middle; }
+.yao i { display: block; position: absolute; top: 0; height: 100%; background: var(--dark-color); }
+.yao.yang i { left: 0; right: 0; }
+.yao.yin i:first-child { left: 0; width: 41%; }
+.yao.yin i:last-child { right: 0; width: 41%; }
+#liuyao-chart { padding-bottom: 10px; }
+
+/* 摇卦动效：三枚铜钱抛出、空中翻面、落桌弹定，随后该爻自初爻往上生长 */
+.toss-stage { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: flex-start; margin: 2px 0 12px; }
+.tray { position: relative; flex: 0 0 auto; width: 100%; max-width: 268px; height: 128px; overflow: hidden;
+  border: 1px solid #e6dac6; border-radius: 10px;
+  background: radial-gradient(120% 92% at 50% 68%, #fff 0, #faf6ee 60%, #f1eade 100%); }
+.tray-hint { position: absolute; left: 0; right: 0; bottom: 7px; margin: 0; text-align: center; font-size: 13px; color: #8a7a68; }
+.tray-res { position: absolute; left: 0; right: 0; top: 6px; margin: 0; text-align: center; font-size: 14px; color: #5a4a38;
+  animation: line-in .4s ease-out both; }
+.coin { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; perspective: 640px;
+  animation: coin-arc 1.05s cubic-bezier(.22,.68,.32,1) both; }
+.cf { position: absolute; inset: 0; transform-style: preserve-3d;
+  animation: coin-spin 1.05s cubic-bezier(.22,.68,.32,1) both; }
+.face { position: absolute; inset: 0; border-radius: 50%; backface-visibility: hidden;
+  background: linear-gradient(158deg, #f7e6b6, #dcb96d 56%, #b4913f);
+  box-shadow: inset 0 0 0 2px #8f6f28, 0 2px 5px rgba(60,45,15,.3); }
+.face::before { content: ''; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px;
+  background: #fffaf0; box-shadow: inset 0 0 0 1.5px #8a7a68; }
+.f-zi > span { position: absolute; font-family: "Songti SC", "SimSun", serif; font-size: 12px; font-weight: 700;
+  line-height: 1; color: #5c4a1f; }
+.f-zi .c-t { top: 3px; left: 50%; transform: translateX(-50%); }
+.f-zi .c-b { bottom: 3px; left: 50%; transform: translateX(-50%); }
+.f-zi .c-l { left: 3px; top: 50%; transform: translateY(-50%); }
+.f-zi .c-r { right: 3px; top: 50%; transform: translateY(-50%); }
+.f-bei { transform: rotateY(180deg); background: linear-gradient(158deg, #eed9a8, #c9a85c 56%, #a17a2a); }
+.f-bei > i { position: absolute; top: 50%; width: 5px; height: 27px; margin-top: -13.5px; border-radius: 2px; background: #6b4d13; }
+.f-bei .m-l { left: 9px; transform: rotate(-8deg) skewX(6deg); }
+.f-bei .m-r { right: 9px; transform: rotate(8deg) skewX(-6deg); }
+@keyframes coin-arc {
+  0% { opacity: 0; transform: translate(var(--sx), -74px) rotate(0deg) scale(.82); }
+  14% { opacity: 1; }
+  56% { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1); }
+  72% { transform: translate(var(--x), calc(var(--y) - 16px)) rotate(var(--r)) scale(1); }
+  86% { transform: translate(var(--x), calc(var(--y) - 2px)) rotate(var(--r)) scale(1); }
+  100% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1); }
+}
+/* 落定面由 --land 决定：整圈数止于 0 示字面，止于半圈示背面 */
+@keyframes coin-spin { from { transform: rotateY(0deg); } to { transform: rotateY(var(--land)); } }
+@keyframes line-in { from { opacity: 0; transform: translateY(-7px); } to { opacity: 1; transform: none; } }
+.toss-line.fresh { animation: line-in .4s ease-out both; }
+.pan { flex: 1 1 150px; min-width: 148px; }
+.pan-cap { font-size: 13px; color: #8a7a68; margin: 0 0 2px; }
+.pm-row { display: flex; align-items: center; gap: 8px; height: 23px; font-size: 13px; color: #5a4a38; }
+.pm-row .pm-name { width: 32px; }
+.pm-row .pm-dong { color: #c0392b; }
+.pm-row .yao { width: 46px; height: 11px; }
+.pm-row.empty .pm-name, .pm-row.empty .pm-blank { color: #ccc; }
+.pm-row.fresh .yao i { transform-origin: left center; animation: yao-grow .45s ease-out both; }
+@keyframes yao-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (max-width: 640px) {
+  .ly-tab { font-size: 14px; }
+  .ly-tab th, .ly-tab td { padding-left: 3px; padding-right: 3px; }
+  .ly-tab th.ly-h-bian, .ly-tab td.ly-h-bian, .ly-tab td.ly-bian { padding-left: 12px; }
+  .yao { width: 44px; height: 13px; }
+  .ly-tab td.ly-mark { width: 38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coin, .cf, .tray-res, .toss-line.fresh, .pm-row.fresh .yao i { animation-duration: .01s; }
+}

@@ -993,11 +993,93 @@ function renderFreeOverview(text) {
     return '<div class="ov-grid">' + cards.join('') + '</div>';
 }
 
+// 六爻问事详解不设模板：DeepSeek 自由发挥（Markdown：标题/加粗/列表/引用/分隔线/表格），按行渲染成站点版式
+function renderLiuyaoReport(text) {
+    const raw = String(text || '').replace(/\r\n?/g, '\n');
+    if (!raw.trim()) return '';
+
+    const inline = function (s) {
+        return escapeHtml(String(s))
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            .replace(/__(.+?)__/g, '<strong>$1</strong>')
+            .replace(/`([^`]+)`/g, '<code>$1</code>')
+            .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+    };
+
+    const html = [];
+    let para = [];
+    let list = [];
+    let table = [];
+
+    const flushPara = function () {
+        if (!para.length) return;
+        html.push('<p class="ly-md-p">' + para.map(inline).join('<br>') + '</p>');
+        para = [];
+    };
+    const flushList = function () {
+        if (!list.length) return;
+        html.push('<div class="ly-md-list">' + list.map(function (it) {
+            return '<div class="ly-md-li ' + (it.ordered ? 'ly-md-li-ol' : 'ly-md-li-ul') + '">' + inline(it.text) + '</div>';
+        }).join('') + '</div>');
+        list = [];
+    };
+    const flushTable = function () {
+        if (!table.length) return;
+        const rows = table
+            .map(function (r) {
+                return r.replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return c.trim(); });
+            })
+            .filter(function (cells) {
+                return !cells.every(function (c) { return c === '' || /^:?-{2,}:?$/.test(c); });
+            });
+        if (rows.length) {
+            let t = '<div class="ly-md-table-wrap"><table class="ly-md-table"><tbody>';
+            rows.forEach(function (cells, ri) {
+                t += '<tr>' + cells.map(function (c) {
+                    return ri === 0 ? '<th>' + inline(c) + '</th>' : '<td>' + inline(c) + '</td>';
+                }).join('') + '</tr>';
+            });
+            html.push(t + '</tbody></table></div>');
+        }
+        table = [];
+    };
+    const flushAll = function () { flushPara(); flushList(); flushTable(); };
+
+    raw.split('\n').forEach(function (rawLine) {
+        const line = rawLine.replace(/\s+$/, '');
+        const t = line.trim();
+        if (!t) { flushAll(); return; }
+        if (/^([-*_]\s*){3,}$/.test(t)) { flushAll(); html.push('<div class="ly-md-hr"></div>'); return; }
+        const hm = t.match(/^(#{1,6})\s+(.+)$/);
+        if (hm) {
+            flushAll();
+            const lv = hm[1].length <= 2 ? 2 : 3;
+            html.push('<div class="ly-md-h ly-md-h' + lv + '">' + inline(hm[2].trim()) + '</div>');
+            return;
+        }
+        if (t.charAt(0) === '|') { flushPara(); flushList(); table.push(t); return; }
+        const ul = line.match(/^\s*[-*+•·]\s+(.+)$/);
+        if (ul) { flushPara(); flushTable(); list.push({ ordered: false, text: ul[1] }); return; }
+        const ol = line.match(/^\s*(\d+[.)])\s+(.+)$/) || line.match(/^\s*(\d+、)\s*(.+)$/);
+        if (ol) { flushPara(); flushTable(); list.push({ ordered: true, text: ol[1] + ' ' + ol[2] }); return; }
+        const qm = line.match(/^>\s?(.*)$/);
+        if (qm) { flushAll(); html.push('<div class="ly-md-quote">' + inline(qm[1]) + '</div>'); return; }
+        flushList(); flushTable();
+        para.push(t);
+    });
+    flushAll();
+
+    return '<div class="ds-segment ds-analysis ly-md-wrap">' + html.join('') + '</div>';
+}
+
 function renderDeepSeekSection(text, part) {
     if (!text) return '';
 
     if (part === 'free' && OVERVIEW_SERVICES.indexOf(STATE.currentService) >= 0) {
         return renderFreeOverview(text);
+    }
+    if (part !== 'free' && STATE.currentService === '六爻问事') {
+        return renderLiuyaoReport(text);
     }
 
     const CONCLUSION_HEADERS = ['综合结论'];

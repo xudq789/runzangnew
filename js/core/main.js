@@ -466,7 +466,38 @@ const PaymentManager = {
             if (savedUserData) {
                 try { STATE.userData = JSON.parse(savedUserData); } catch (e) { console.error('解析用户数据失败:', e); }
             }
-            
+
+            // 六爻问事：没有八字排盘/大运流年，按 cast 结果重建起卦信息 + 卦盘 + 免费/付费正文
+            if (savedService === '六爻问事') {
+                STATE.baziData = null;
+                STATE.dayunData = null;
+                try { updateServiceDisplay(savedService); } catch (e) { console.warn('updateServiceDisplay失败:', e); }
+                try { displayPredictorInfo(); } catch (e) { console.warn('displayPredictorInfo失败:', e); }
+                try { displayBaziPan(); } catch (e) { console.warn('displayBaziPan失败:', e); }
+                const lyFreeText = document.getElementById('free-analysis-text');
+                if (lyFreeText) {
+                    if (STATE.freeSummary) {
+                        lyFreeText.innerHTML = renderDeepSeekSection(STATE.freeSummary, 'free');
+                    } else {
+                        lyFreeText.innerHTML = '<div class="analysis-content" style="color: #999; text-align: center; padding: 20px;">暂无分析摘要</div>';
+                    }
+                    delete lyFreeText.dataset.paidAppended;
+                }
+                const lyLockedText = document.getElementById('locked-analysis-text');
+                if (lyLockedText && STATE.paidDetail) {
+                    lyLockedText.innerHTML = renderDeepSeekSection(STATE.paidDetail, 'paid');
+                    lyLockedText.style.display = 'none';
+                }
+                const lyFreeBox = document.getElementById('free-content');
+                if (lyFreeBox) lyFreeBox.style.display = '';
+                const lyLockedBox = document.getElementById('locked-content');
+                if (lyLockedBox) lyLockedBox.style.display = '';
+                const lyDetailWrap = document.getElementById('liuyao-detail-wrap');
+                if (lyDetailWrap) lyDetailWrap.style.display = 'none';
+                showAnalysisResult();
+                return true;
+            }
+
             const savedBaziData = localStorage.getItem('last_bazi_data');
             if (savedBaziData) {
                 try { STATE.baziData = JSON.parse(savedBaziData); } catch (e) { console.warn('解析baziData失败，尝试parseBaziData'); }
@@ -601,8 +632,8 @@ const PaymentManager = {
 };
 
 // ============ 【导入所有依赖】 ============
-import { SERVICES, STATE, API_CONFIG } from './config.js?v=26';
-import { checkAPIStatus, parseBaziData, analyzeBazi, startAnalysisTask, pollAnalysisResult } from './api.js?v=21';
+import { SERVICES, STATE, API_CONFIG } from './config.js?v=27';
+import { checkAPIStatus, parseBaziData, analyzeBazi, startAnalysisTask, pollAnalysisResult } from './api.js?v=23';
 import {
     UI, initFormOptions, updateServiceDisplay,
     updateUnlockInfo, displayPredictorInfo, displayBaziPan,
@@ -614,7 +645,8 @@ import {
     unlockDownloadButton, resetUnlockInterface, animateButtonStretch,
     showLoadingModal, hideLoadingModal, showAnalysisResult,
     hideAnalysisResult, validateForm, collectUserData, prefillFromToolSite
-} from './ui.js?v=48';
+} from './ui.js?v=49';
+import { initLiuyaoForm, castFromPrefill, getLiuyaoLast, renderLiuyaoChart } from './liuyao.js?v=1';
 
 var _pollState = {
     active: false,
@@ -625,7 +657,8 @@ var _pollState = {
     pollCount: 0,
     currentStep: 0,
     progressPercent: 0,
-    totalSteps: 8
+    totalSteps: 8,
+    stepMessages: null
 };
 
 // ============ 支付成功处理函数 ============
@@ -775,6 +808,7 @@ async function initApp() {
         console.log('2. 常规初始化...');
         initFormOptions();
         prefillFromToolSite();
+        initLiuyaoForm({ onCast: showLiuyaoCastResult });
         updateServiceDisplay(STATE.currentService);
         updateUnlockInfo();
         renderPaidOrdersBar();
@@ -785,6 +819,7 @@ async function initApp() {
         setupEventListeners();
         STATE.apiStatus = await checkAPIStatus();
         console.log('✅ 应用初始化完成');
+        await handleLiuyaoDeepLink();
     } catch (error) {
         console.error('❌ 应用初始化失败:', error);
     }
@@ -806,6 +841,8 @@ function setupEventListeners() {
     });
     
     UI.analyzeBtn().addEventListener('click', startAnalysis);
+    var lyDetailBtn = document.getElementById('ly-detail-btn');
+    if (lyDetailBtn) lyDetailBtn.addEventListener('click', startLiuyaoAnalysis);
     UI.unlockBtn().addEventListener('click', showPaymentModal);
     UI.downloadReportBtn().addEventListener('click', downloadReport);
     UI.recalculateBtn().addEventListener('click', newAnalysis);
@@ -886,6 +923,15 @@ function switchService(serviceName) {
 
         var lockedAnalysisText = document.getElementById('locked-analysis-text');
         if (lockedAnalysisText) lockedAnalysisText.innerHTML = '';
+
+        // 六爻问事起卦阶段的显隐（free/locked 收起、详解按钮）切服务时复位
+        var freeContent = document.getElementById('free-content');
+        if (freeContent) freeContent.style.display = '';
+        var lockedContent = document.getElementById('locked-content');
+        if (lockedContent) lockedContent.style.display = '';
+        var lyDetailWrap = document.getElementById('liuyao-detail-wrap');
+        if (lyDetailWrap) lyDetailWrap.style.display = 'none';
+        STATE.liuyaoCast = null;
 
         localStorage.removeItem('alipay_payment_data');
         localStorage.removeItem('last_analysis_result');
@@ -1013,8 +1059,215 @@ function renderDeepSeekSection(text, part) {
     return html;
 }
 
+// ============ 六爻问事：起卦（免费）→ 卦象吉凶详解（DeepSeek）→ 付款解锁 ============
+function hideLiuyaoDetailBtn() {
+    var wrap = document.getElementById('liuyao-detail-wrap');
+    if (wrap) wrap.style.display = 'none';
+}
+
+// 起卦完成后（本地 cast）：展示起卦信息与卦盘，免费/锁定区先收起，留「卦象吉凶详解」按钮
+function showLiuyaoCastResult(r) {
+    if (!r) return;
+    STATE.liuyaoCast = r;
+    STATE.userData = r;
+    STATE.fullAnalysisResult = '';
+    STATE.freeSummary = '';
+    STATE.paidDetail = '';
+    STATE.baziData = null;
+    STATE.dayunData = null;
+    STATE.isPaymentUnlocked = false;
+    STATE.isDownloadLocked = true;
+    lockDownloadButton();
+
+    var freeContent = document.getElementById('free-content');
+    if (freeContent) freeContent.style.display = 'none';
+    var lockedContent = document.getElementById('locked-content');
+    if (lockedContent) lockedContent.style.display = 'none';
+    var lockedOverlay = document.getElementById('locked-overlay');
+    if (lockedOverlay) lockedOverlay.style.display = '';
+    var lockedText = document.getElementById('locked-analysis-text');
+    if (lockedText) { lockedText.innerHTML = ''; lockedText.style.display = 'none'; }
+    var freeText = document.getElementById('free-analysis-text');
+    if (freeText) { freeText.innerHTML = ''; delete freeText.dataset.paidAppended; }
+
+    try { updateServiceDisplay('六爻问事'); } catch (e) { console.warn('updateServiceDisplay失败:', e); }
+    updateUnlockInfo();
+    resetUnlockInterface();
+
+    displayPredictorInfo();
+    displayBaziPan();
+
+    var resultServiceName = document.getElementById('result-service-name');
+    if (resultServiceName) resultServiceName.textContent = '六爻问事分析报告';
+
+    var wrap = document.getElementById('liuyao-detail-wrap');
+    if (wrap) wrap.style.display = '';
+    showAnalysisResult();
+}
+
+async function startLiuyaoAnalysis() {
+    console.log('开始六爻问事分析...');
+    if (STATE.currentService !== '六爻问事') return;
+    if (STATE.apiStatus !== 'online') {
+        alert('⚠️ API连接异常，请稍后再试或检查网络连接。');
+        return;
+    }
+    var castResult = STATE.liuyaoCast || getLiuyaoLast();
+    if (!castResult) {
+        alert('请先完成起卦（装卦排盘），再查看卦象吉凶详解');
+        return;
+    }
+    if (_pollState.active) {
+        console.log('已有分析任务进行中');
+        return;
+    }
+
+    STATE.userData = castResult;
+    STATE.fullAnalysisResult = '';
+    STATE.baziData = null;
+    STATE.dayunData = null;
+    STATE.partnerBaziData = null;
+    STATE.partnerDayunData = null;
+    STATE.isPaymentUnlocked = false;
+    STATE.isDownloadLocked = true;
+    lockDownloadButton();
+
+    var serviceConfig = SERVICES['六爻问事'];
+    var totalSteps = serviceConfig.analysisSteps ? serviceConfig.analysisSteps.length : 4;
+
+    showLoadingModal();
+    try {
+        updateProgress(1, totalSteps, '六爻装卦排盘', 10, '正在整理起卦信息...');
+        await sleep(200);
+        updateProgress(2, totalSteps, serviceConfig.analysisSteps[1] || '整理起卦信息', 20, '正在按节气核定月建、日辰与旬空...');
+
+        var taskId = await startAnalysisTask(castResult, '六爻问事', true);
+        console.log('✅ 六爻问事任务已创建:', taskId);
+        hideLiuyaoDetailBtn();
+
+        _pollState.active = true;
+        _pollState.taskId = taskId;
+        _pollState.consecutiveErrors = 0;
+        _pollState.pollCount = 0;
+        _pollState.currentStep = 2;
+        _pollState.progressPercent = 25;
+        _pollState.totalSteps = totalSteps;
+        _pollState.stepMessages = [
+            '正在整理起卦信息...',
+            '正在按节气核定月建、日辰...',
+            '正在按《增删卜易》的解卦过程逐爻详解...',
+            '正在总结断语...'
+        ];
+        localStorage.setItem('current_task_id', taskId);
+        STATE.currentTaskId = taskId;
+
+        _pollState.progressTimer = setInterval(function() {
+            if (_pollState.progressPercent < 80) {
+                _pollState.currentStep = Math.min(_pollState.currentStep + 1, totalSteps - 1);
+                _pollState.progressPercent = Math.min(_pollState.progressPercent + Math.floor(Math.random() * 5 + 3), 80);
+                var stepLabels = serviceConfig.analysisSteps || [];
+                var stepLabel = stepLabels[_pollState.currentStep] || '分析中';
+                var msgs = _pollState.stepMessages || [];
+                var msg = msgs[_pollState.currentStep % msgs.length] || '正在深度分析...';
+                updateProgress(_pollState.currentStep, totalSteps, stepLabel, _pollState.progressPercent, msg);
+            }
+        }, 2000);
+
+        _startPolling();
+    } catch (error) {
+        console.error('❌ 创建六爻问事任务失败:', error);
+        hideLoadingModal();
+        _stopPolling();
+
+        var errMsg = String(error && error.message || error || '');
+        if (errMsg.indexOf('今日测算次数已用完') !== -1) {
+            alert(errMsg + '\n\n如已付费仍需加急，请联系客服。');
+            return;
+        }
+        alert('卦象详解失败，请稍后再试。\n\n错误详情：' + errMsg);
+    }
+}
+
+async function _handleLiuyaoAnalysisResult(result) {
+    var totalSteps = _pollState.totalSteps;
+    console.log('✅ 六爻问事分析完成');
+
+    STATE.fullAnalysisResult = result.polished_report || '';
+    STATE.baziData = null;
+    STATE.dayunData = null;
+    STATE.freeSummary = result.free_summary || '';
+    STATE.paidDetail = result.paid_detail || '';
+    if (!STATE.userData) STATE.userData = STATE.liuyaoCast || getLiuyaoLast();
+
+    displayPredictorInfo();
+    displayBaziPan();
+
+    var freeText = document.getElementById('free-analysis-text');
+    if (freeText) {
+        if (STATE.freeSummary) {
+            freeText.innerHTML = renderDeepSeekSection(STATE.freeSummary, 'free');
+        } else {
+            freeText.innerHTML = '<div class="analysis-content" style="color:#999;text-align:center;padding:20px;">暂无分析摘要</div>';
+        }
+        delete freeText.dataset.paidAppended;
+    }
+    var freeContent = document.getElementById('free-content');
+    if (freeContent) freeContent.style.display = '';
+    var lockedContent = document.getElementById('locked-content');
+    if (lockedContent) lockedContent.style.display = '';
+    var lockedOverlay = document.getElementById('locked-overlay');
+    if (lockedOverlay) lockedOverlay.style.display = '';
+    var lockedText = document.getElementById('locked-analysis-text');
+    if (lockedText) {
+        if (STATE.paidDetail) {
+            lockedText.innerHTML = renderDeepSeekSection(STATE.paidDetail, 'paid');
+        } else {
+            lockedText.innerHTML = '<div class="analysis-content" style="color:#999;text-align:center;">暂无详细报告</div>';
+        }
+        lockedText.style.display = 'none';
+    }
+
+    hideLiuyaoDetailBtn();
+
+    if (STATE.isPaymentUnlocked) {
+        updateUnlockInterface();
+        showFullAnalysisContent();
+        unlockDownloadButton();
+    }
+
+    updateProgress(totalSteps - 1, totalSteps, '整理卦象详解', 90, '卦象详解整理完成');
+    await sleep(300);
+    updateProgress(totalSteps, totalSteps, '✅ 分析完成', 100, '✅ 卦象详解已完成！');
+    await sleep(400);
+    hideLoadingModal();
+    showAnalysisResult();
+    PaymentManager.saveAnalysisBeforePayment();
+}
+
+// 工具站六爻排盘页「卦象吉凶详解」带参跳转过来：回填起卦信息→起卦→直接进入 DeepSeek 解析
+async function handleLiuyaoDeepLink() {
+    var q = new URLSearchParams(location.search);
+    if (q.get('from') !== 'liuyao') return;
+    var pack = new URLSearchParams();
+    ['lq', 'lt', 'ls'].forEach(function(k) { if (q.get(k)) pack.set(k, q.get(k)); });
+    try {
+        ['from', 'lq', 'lt', 'ls'].forEach(function(k) { q.delete(k); });
+        var rest = q.toString();
+        history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+    } catch (e) { /* ignore */ }
+    if (!pack.get('lq') || !/^[0-3]{6}$/.test(pack.get('ls') || '')) return;
+
+    switchService('六爻问事');
+    var r = await castFromPrefill(pack);
+    if (!r) return;
+    setTimeout(function() { startLiuyaoAnalysis(); }, 300);
+}
+
 async function startAnalysis() {
     console.log('开始命理分析...');
+    if (STATE.currentService === '六爻问事') {
+        return startLiuyaoAnalysis();
+    }
     
     if (STATE.apiStatus !== 'online') {
         alert('⚠️ API连接异常，请稍后再试或检查网络连接。');
@@ -1074,6 +1327,7 @@ async function startAnalysis() {
         _pollState.currentStep = 1;
         _pollState.progressPercent = 10;
         _pollState.totalSteps = totalSteps;
+        _pollState.stepMessages = null;
         localStorage.setItem('current_task_id', taskId);
         STATE.currentTaskId = taskId;
         
@@ -1183,6 +1437,11 @@ function _stopPolling() {
 async function _handleAnalysisResult(result) {
     var totalSteps = _pollState.totalSteps;
     
+    if (STATE.currentService === '六爻问事') {
+        await _handleLiuyaoAnalysisResult(result);
+        return;
+    }
+
     console.log('✅ 综合分析完成');
     console.log('返回数据:', result);
     
@@ -1317,7 +1576,17 @@ function downloadReport() {
     
     var currentServiceName = STATE.currentService || '人生详批';
     
-    var predictorInfo = '命理分析报告 - ' + currentServiceName + '\n\n预测者信息：\n姓名：' + STATE.userData.name + '\n性别：' + STATE.userData.gender + '\n出生时间：' + (STATE.userData.birthText || (STATE.userData.birthYear + '年' + STATE.userData.birthMonth + '月' + STATE.userData.birthDay + '日' + STATE.userData.birthHour + '时' + STATE.userData.birthMinute + '分')) + '\n出生城市：' + STATE.userData.birthCity + '\n测算服务：' + currentServiceName + '\n测算时间：' + new Date().toLocaleString('zh-CN');
+    var predictorInfo;
+    if (currentServiceName === '六爻问事') {
+        var lud = STATE.userData || {};
+        predictorInfo = '六爻问事报告\n\n占问之事：' + (lud.question || '')
+            + '\n起卦时间：' + (lud.localTime || '') + '（北京时间）'
+            + '\n月建：' + (lud.yueJian || '') + '月　日辰：' + (lud.riChen || '') + '日　旬空：' + ((lud.xunKong || []).join(''))
+            + '\n本卦：' + ((lud.benGua && lud.benGua.name) || '') + (lud.bianGua && lud.bianGua.name ? '　变卦：' + lud.bianGua.name : '')
+            + '\n测算服务：' + currentServiceName + '\n测算时间：' + new Date().toLocaleString('zh-CN');
+    } else {
+        predictorInfo = '命理分析报告 - ' + currentServiceName + '\n\n预测者信息：\n姓名：' + STATE.userData.name + '\n性别：' + STATE.userData.gender + '\n出生时间：' + (STATE.userData.birthText || (STATE.userData.birthYear + '年' + STATE.userData.birthMonth + '月' + STATE.userData.birthDay + '日' + STATE.userData.birthHour + '时' + STATE.userData.birthMinute + '分')) + '\n出生城市：' + STATE.userData.birthCity + '\n测算服务：' + currentServiceName + '\n测算时间：' + new Date().toLocaleString('zh-CN');
+    }
     
     if (currentServiceName === '八字合婚' && STATE.partnerData) {
         predictorInfo += '\n\n伴侣信息：\n姓名：' + STATE.partnerData.partnerName + '\n性别：' + STATE.partnerData.partnerGender + '\n出生时间：' + STATE.partnerData.partnerBirthYear + '年' + STATE.partnerData.partnerBirthMonth + '月' + STATE.partnerData.partnerBirthDay + '日' + STATE.partnerData.partnerBirthHour + '时' + STATE.partnerData.partnerBirthMinute + '分\n出生城市：' + STATE.partnerData.partnerBirthCity;
@@ -1334,7 +1603,7 @@ function downloadReport() {
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = '命理分析报告_' + STATE.userData.name + '_' + new Date().toISOString().slice(0, 10) + '.txt';
+    a.download = (currentServiceName === '六爻问事' ? '六爻问事报告' : ('命理分析报告_' + STATE.userData.name)) + '_' + new Date().toISOString().slice(0, 10) + '.txt';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1377,6 +1646,14 @@ function newAnalysis() {
 
     const dayunCards = document.querySelectorAll('.dayun-pan-card');
     dayunCards.forEach(card => { if (card.parentNode) card.parentNode.removeChild(card); });
+
+    var lyDetailWrap = document.getElementById('liuyao-detail-wrap');
+    if (lyDetailWrap) lyDetailWrap.style.display = 'none';
+    STATE.liuyaoCast = null;
+    var freeContent = document.getElementById('free-content');
+    if (freeContent) freeContent.style.display = '';
+    var lockedContent = document.getElementById('locked-content');
+    if (lockedContent) lockedContent.style.display = '';
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }

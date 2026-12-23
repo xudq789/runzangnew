@@ -1,7 +1,7 @@
 // UI控制模块
 import { DOM, formatDate, hideElement, showElement } from './utils.js?v=20';
-import { SERVICES, STATE, API_CONFIG } from './config.js?v=27';
-import { reverseBaziFromPillars } from './api.js?v=23';
+import { SERVICES, STATE, API_CONFIG } from './config.js?v=28';
+import { reverseBaziFromPillars } from './api.js?v=24';
 import { renderLiuyaoChart } from './liuyao.js?v=1';
 
 // UI元素集合

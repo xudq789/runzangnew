@@ -83,6 +83,24 @@ export const SERVICES = {
             '婚姻稳定性分析',
             '婚姻建议和注意事项'
         ]
+    },
+    '六爻问事': {
+        heroImage: 'https://runzang-1388534671.cos.ap-guangzhou.myqcloud.com/images/3-1.webp',
+        detailImage: 'https://runzang-1388534671.cos.ap-guangzhou.myqcloud.com/images/3-2.webp',
+        price: 10,
+        originalPrice: 28,
+        lockedItems: [
+            '卦象逐爻详解',
+            '用神取法与旺衰判断',
+            '动爻变爻生克分析',
+            '吉凶应期与总结断语'
+        ],
+        analysisSteps: [
+            '六爻装卦排盘',
+            '整理起卦信息',
+            '按《增删卜易》逐爻详解',
+            '总结断语'
+        ]
     }
 };
 

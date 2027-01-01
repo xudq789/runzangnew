@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://new.runzang.top/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>
-  <url><loc>https://new.runzang.top/today/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
-  <url><loc>https://new.runzang.top/today/2027.html</loc><lastmod>2027-01-01</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://new.runzang.top/</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://new.runzang.top/today/</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://new.runzang.top/today/2027.html</loc><lastmod>2027-01-02</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://new.runzang.top/today/2027-01-01.html</loc><lastmod>2027-01-01</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://new.runzang.top/article/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://new.runzang.top/today/2027-01-02.html</loc><lastmod>2027-01-02</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://new.runzang.top/article/</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
   <url><loc>https://new.runzang.top/article/001.html</loc><lastmod>2026-10-27</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://new.runzang.top/article/002.html</loc><lastmod>2026-10-27</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://new.runzang.top/article/003.html</loc><lastmod>2026-10-27</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
@@ -168,4 +169,5 @@
   <url><loc>https://new.runzang.top/article/161.html</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://new.runzang.top/article/162.html</loc><lastmod>2026-12-31</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://new.runzang.top/article/163.html</loc><lastmod>2027-01-01</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://new.runzang.top/article/164.html</loc><lastmod>2027-01-02</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
 </urlset>
